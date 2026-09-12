@@ -1,0 +1,164 @@
+[
+  {
+    "id": "O",
+    "name": "Natural Sounds",
+    "keys": [
+      {
+        "file": "light-rain.mp3",
+        "title": "Rain"
+      },
+      {
+        "file": "waves.mp3",
+        "title": "Waves"
+      },
+      {
+        "file": "underwater.mp3",
+        "title": "Underwater"
+      },
+      {
+        "file": "fire.mp3",
+        "title": "Fire"
+      },
+      {
+        "file": "thunder.mp3",
+        "title": "Thunder"
+      },
+      {
+        "file": "wind.mp3",
+        "title": "Wind"
+      },
+      {
+        "file": "seals_fishermans_wharf.mp3",
+        "title": "Seal"
+      },
+      {
+        "file": "cricket.mp3",
+        "title": "Cricket"
+      },
+      {
+        "file": "parrot.mp3",
+        "title": "Parrots"
+      },
+      {
+        "file": "cat.mp3",
+        "title": "Cat"
+      },
+      {
+        "file": "foghorn_goldengatebridge.mp3",
+        "title": "Foghorn"
+      },
+      {
+        "file": "muyu.mp3",
+        "title": "Wooden Fish"
+      }
+    ]
+  },
+  {
+    "id": "P",
+    "name": "Artificial Sounds",
+    "keys": [
+      {
+        "file": "bart_announcement.mp3",
+        "title": "Cafe"
+      },
+      {
+        "file": "street.mp3",
+        "title": "Street"
+      },
+      {
+        "file": "barbershop.mp3",
+        "title": "Barbershop"
+      },
+      {
+        "file": "typewriter.mp3",
+        "title": "Typewriter"
+      },
+      {
+        "file": "ferry_announcement.mp3",
+        "title": "Ferry"
+      },
+      {
+        "file": "train.mp3",
+        "title": "Train"
+      },
+      {
+        "file": "muni_bus.mp3",
+        "title": "Muni"
+      },
+      {
+        "file": "bart_short.mp3",
+        "title": "Bart"
+      },
+      {
+        "file": "cablecar.mp3",
+        "title": "Cablecar"
+      },
+      {
+        "file": "bells.mp3",
+        "title": "Chimes"
+      },
+      {
+        "file": "landing_in_sf.mp3",
+        "title": "Landing"
+      },
+      {
+        "file": "muyu.mp3",
+        "title": "Wooden Fish"
+      }
+    ]
+  },
+  {
+    "id": "Q",
+    "name": "Bank 3",
+    "keys": [
+      {
+        "file": "DeYoung intro.mp3",
+        "title": "Deyoung Intro"
+      },
+      {
+        "file": "sfsymphonyclap.mp3",
+        "title": "Sfsymphonyclap"
+      },
+      {
+        "file": "sfpride.mp3",
+        "title": "Sfpride"
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      },
+      {
+        "file": null,
+        "title": ""
+      }
+    ]
+  }
+]
