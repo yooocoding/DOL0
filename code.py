@@ -1,98 +1,91 @@
+# DOL0 - Adafruit MacroPad firmware (CircuitPython)
+#
+# Keys 1-12 send a-l, encoder right/left send p/o (next/previous bank),
+# encoder press sends z (reset). The OLED shows the current bank and the
+# last pressed sound.
+#
+# Names come from /dol0_names.json, which hello.py writes onto this drive
+# whenever the banks change (the board reloads itself when the file is
+# saved). If the file is missing, the DEFAULT_BANKS below are used.
+import json
 import time
 from adafruit_macropad import MacroPad
 
 macropad = MacroPad()
 
-last_key_pressed = None
-last_encoder_delta = 0
+KEYCODES = [
+    macropad.Keycode.A, macropad.Keycode.B, macropad.Keycode.C,
+    macropad.Keycode.D, macropad.Keycode.E, macropad.Keycode.F,
+    macropad.Keycode.G, macropad.Keycode.H, macropad.Keycode.I,
+    macropad.Keycode.J, macropad.Keycode.K, macropad.Keycode.L,
+]
 
-current_state = 'O'  # Start with 'O'
-last_encoder_value = macropad.encoder
+DEFAULT_BANKS = [
+    {"name": "Natural Sounds",
+     "titles": ["Rain", "Waves", "Underwater", "Fire", "Thunder", "Wind",
+                "Seal", "Cricket", "Parrots", "Cat", "Foghorn", "Wooden Fish"]},
+    {"name": "Artificial Sounds",
+     "titles": ["Cafe", "Street", "Barbershop", "Typewriter", "Ferry", "Train",
+                "Muni", "Bart", "Cablecar", "Chimes", "Landing", "Wooden Fish"]},
+    {"name": "Bank 3",
+     "titles": ["Deyoung Intro", "Sfsymphonyclap", "Sfpride", "Haightaccordion",
+                "Goldengatebridge", "", "", "", "", "", "", "San Francisco Waltz"]},
+]
 
-# Function to send keyboard shortcut (CTRL+ALT+W)
-def send_keyboard_shortcut():
-    macropad.keyboard.press(macropad.Keycode.CONTROL, macropad.Keycode.ALT, macropad.Keycode.W)
-    time.sleep(0.1)  # Adjust delay as needed
-    macropad.keyboard.release_all()
+try:
+    with open("/dol0_names.json") as f:
+        BANKS = json.load(f)
+    source = "dol0_names.json"
+except Exception:
+    BANKS = DEFAULT_BANKS
+    source = "built-in names"
+
+bank = 0
+last_title = ""
+display = None
+
+
+def redraw():
+    """Rebuild the OLED: bank name as title, last sound below."""
+    global display
+    display = macropad.display_text(title="%d/%d  %s" % (bank + 1, len(BANKS), BANKS[bank]["name"]))
+    display[1].text = last_title
+    display.show()
+
+
+redraw()
+print("DOL0 macropad ready,", source)
+
+last_encoder = macropad.encoder
 
 while True:
-    # Check if any key is pressed
-    key_event = macropad.keys.events.get()
-    if key_event and key_event.pressed:
-        if key_event.key_number == 0:
-            macropad.keyboard.send(macropad.Keycode.A)
-            last_key_pressed = "A"
-            print("Rain/Cafe")
-        elif key_event.key_number == 1:
-            macropad.keyboard.send(macropad.Keycode.B)
-            last_key_pressed = "B"
-            print("Waves/Train")
-        elif key_event.key_number == 2:
-            macropad.keyboard.send(macropad.Keycode.C)
-            last_key_pressed = "C"
-            print("Underwater/Bar")
-        elif key_event.key_number == 3:
-            macropad.keyboard.send(macropad.Keycode.D)
-            last_key_pressed = "D"
-            print("Fire/Typewriter")
-        elif key_event.key_number == 4:
-            macropad.keyboard.send(macropad.Keycode.E)
-            last_key_pressed = "E"
-            print("Thunder/Pen")
-        elif key_event.key_number == 5:
-            macropad.keyboard.send(macropad.Keycode.F)
-            last_key_pressed = "F"
-            print("Wind/Clock")
-        elif key_event.key_number == 6:
-            macropad.keyboard.send(macropad.Keycode.G)
-            last_key_pressed = "G"
-            print("Bird/Subway")
-        elif key_event.key_number == 7:
-            macropad.keyboard.send(macropad.Keycode.H)
-            last_key_pressed = "H"
-            print("Cricket/Arcade")
-        elif key_event.key_number == 8:
-            macropad.keyboard.send(macropad.Keycode.I)
-            last_key_pressed = "I"
-            print("Frog/711")
-        elif key_event.key_number == 9:
-            macropad.keyboard.send(macropad.Keycode.J)
-            last_key_pressed = "J"
-            print("Cat/Chimes")
-        elif key_event.key_number == 10:
-            macropad.keyboard.send(macropad.Keycode.K)
-            last_key_pressed = "K"
-            print("Temple/Footstep")
-        elif key_event.key_number == 11:
-            macropad.keyboard.send(macropad.Keycode.L)
-            last_key_pressed = "L"
-            print("Wooden Fish")
+    # --- keys -------------------------------------------------------------
+    event = macropad.keys.events.get()
+    if event and event.pressed and event.key_number < 12:
+        k = event.key_number
+        macropad.keyboard.send(KEYCODES[k])
+        title = BANKS[bank]["titles"][k] if k < len(BANKS[bank]["titles"]) else ""
+        last_title = title if title else "(empty key)"
+        redraw()
 
+    # --- encoder rotation: step banks, hello.py clamps the same way ---------
+    position = macropad.encoder
+    delta = position - last_encoder
+    if delta > 0:
+        macropad.keyboard.send(macropad.Keycode.P)
+        bank = min(bank + 1, len(BANKS) - 1)
+        redraw()
+    elif delta < 0:
+        macropad.keyboard.send(macropad.Keycode.O)
+        bank = max(bank - 1, 0)
+        redraw()
+    last_encoder = position
 
-    current_encoder_value = macropad.encoder
-    delta = current_encoder_value - last_encoder_value
-
-    if current_state == 'O':
-        if delta > 0:
-            current_state = 'P'
-            macropad.keyboard.send(macropad.Keycode.P)
-            print("--Artificial Sound---")
-
-    elif current_state == 'P':
-        if delta < 0:
-            current_state = 'O'
-            macropad.keyboard.send(macropad.Keycode.O)
-            print("---Natural Sound---")
-
-    last_encoder_value = current_encoder_value
-
-    # Check if the encoder switch is pressed
-    if macropad.encoder_switch:
-        print("Encoder switch pressed")
-        # Send the keyboard shortcut
+    # --- encoder press: reset all volumes ----------------------------------
+    macropad.encoder_switch_debounced.update()
+    if macropad.encoder_switch_debounced.pressed:
         macropad.keyboard.send(macropad.Keycode.Z)
-        # Add a delay to ensure the shortcut is sent before repeating
-        time.sleep(0.1)
+        last_title = "reset"
+        redraw()
 
-    # Delay to prevent excessive printing
-    time.sleep(0.1)
+    time.sleep(0.02)

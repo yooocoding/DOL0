@@ -107,6 +107,37 @@ def save_config():
             for b in BANK_ORDER]
     with open(CONFIG, "w") as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False)
+    try:
+        export_names_to_macropad()
+    except Exception as e:
+        print(f"[DOL0] could not update MacroPad names: {e}")
+
+
+def export_names_to_macropad(force=False):
+    """Write bank names onto the MacroPad's CIRCUITPY drive, if it is mounted.
+
+    The board reloads itself when the file changes, so its OLED always shows
+    the same names as banks.json. Nothing happens if the drive is not found.
+    """
+    import glob
+    candidates = ["/Volumes/CIRCUITPY", "/media/CIRCUITPY", "/mnt/CIRCUITPY"]
+    candidates += glob.glob("/media/*/CIRCUITPY") + glob.glob("/run/media/*/CIRCUITPY")
+    drives = [d for d in candidates if os.path.isdir(d)]
+    if not drives:
+        return None
+    payload = json.dumps([{"name": BANKS[b]['name'], "titles": BANKS[b]['titles']}
+                          for b in BANK_ORDER])
+    target = os.path.join(drives[0], "dol0_names.json")
+    if not force:
+        try:
+            with open(target) as fh:
+                if fh.read() == payload:
+                    return target                   # unchanged: don't trigger a reload
+        except OSError:
+            pass
+    with open(target, "w") as fh:
+        fh.write(payload)
+    return target
 
 
 def load_config():
@@ -131,6 +162,19 @@ if os.path.exists(CONFIG):
 else:
     save_config()          # first run: write the built-in layout so it can be edited
 
+# Startup report, so a mismatch between Mac and Pi is obvious in the terminal.
+print(f"[DOL0] {os.getcwd()}  config={CONFIG}  banks={len(BANK_ORDER)}")
+for b in BANK_ORDER:
+    used = [f for f in BANKS[b]['files'] if f]
+    missing = [f for f in used if not os.path.exists(f)]
+    print(f"[DOL0]   {BANKS[b]['name']}: {len(used)} sounds"
+          + (f"  MISSING FILES: {missing}" if missing else ""))
+try:
+    _t = export_names_to_macropad(force=True)   # always reload the board at start so both sit on bank 1
+    print(f"[DOL0] MacroPad names -> {_t}" if _t else "[DOL0] MacroPad drive not mounted, OLED names not updated")
+except Exception as e:
+    print(f"[DOL0] could not update MacroPad names: {e}")
+
 # Every (bank, key) pair gets its own Channel and remembered volume, so
 # switching banks never interrupts what is already playing. The Sound itself
 # is decoded the first time the key is pressed.
@@ -153,7 +197,10 @@ def slot_file(slot):
 
 def get_sound(slot):
     if sounds[slot] is None and slot_file(slot):
-        sounds[slot] = pygame.mixer.Sound(slot_file(slot))
+        try:
+            sounds[slot] = pygame.mixer.Sound(slot_file(slot))
+        except Exception as e:                       # file missing on this machine
+            say(f"cannot load {slot_file(slot)}: {e}")
     return sounds[slot]
 
 
@@ -242,11 +289,14 @@ def press_key(key):
     slot = (current_bank, key)
     if not slot_file(slot):
         return                                  # empty key
+    snd = get_sound(slot)
+    if snd is None:
+        return                                  # could not load, message already shown
     current_slot = slot
     ch = channels[slot]
     if not ch.get_busy():
         ch.set_volume(volumes[slot])
-        ch.play(get_sound(slot), loops=-1)
+        ch.play(snd, loops=-1)
 
 
 def step_bank(delta):
