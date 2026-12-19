@@ -208,6 +208,9 @@ current_bank = BANK_ORDER[0]
 current_slot = None        # (bank, key) that the slider is controlling
 slider_value = 0.0         # 0..1, absolute position of the fader
 encoder_angle = 0.0        # cosmetic, degrees
+RESET_SECONDS = 3.0       # reset fades everything to silence over this long
+reset_from = {}           # slot -> volume it had when reset was pressed (while fading out)
+reset_start = 0.0         # time of that reset
 FADE_SECONDS = 1.5        # a newly pressed key glides to the slider level over this long
 fade_from = 0.0           # volume the selected sound had when its key was pressed
 fade_start = 0.0          # time of that key press
@@ -295,6 +298,7 @@ def press_key(key):
     snd = get_sound(slot)
     if snd is None:
         return                                  # could not load, message already shown
+    reset_from.pop(slot, None)              # pressed again during a reset: it is back in play
     if slot != current_slot:                # newly selected: fade toward the slider
         fade_from = volumes[slot]
         fade_start = time.time()
@@ -317,10 +321,9 @@ def step_bank(delta):
 
 def reset_all():
     """Encoder press on the device: silence everything, keep sounds looping."""
-    global current_slot
-    for slot in volumes:
-        volumes[slot] = 0.0
-        channels[slot].set_volume(0)
+    global current_slot, reset_from, reset_start
+    reset_from = {slot: v for slot, v in volumes.items() if v > 0}
+    reset_start = time.time()               # the main loop fades them out
     current_slot = None
     print("Restart")
 
@@ -692,6 +695,15 @@ while running:
             slider_value = max(0.0, slider_value - 0.01)
     else:
         slider_value = read_slider()
+
+    # reset in progress: everything it caught glides down to silence
+    if reset_from:
+        k = min(1.0, (time.time() - reset_start) / RESET_SECONDS)
+        for slot, v0 in reset_from.items():
+            volumes[slot] = v0 * (1.0 - k)
+            channels[slot].set_volume(volumes[slot])
+        if k >= 1.0:
+            reset_from = {}
 
     # the fader is absolute: whatever sound is selected follows it every frame
     if current_slot is not None:
