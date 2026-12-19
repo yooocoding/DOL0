@@ -584,6 +584,35 @@ def draw():
 
 
 # ------------------------------------------------------------------ loop ----
+# Slider smoothing. The fader wiring is old, so the raw reading trembles.
+# Median of the last readings drops single spikes; the hysteresis band keeps
+# the volume perfectly still while the hand is not moving.
+SLIDER_WINDOW = 7        # readings in the median (7 = about 0.1 s)
+SLIDER_BAND = 0.02       # tremble smaller than 2 % of the travel is ignored
+_slider_hist = []
+_slider_pos = None
+
+
+def read_slider():
+    global _slider_pos
+    try:
+        raw = pot.value
+    except Exception:
+        raw = _slider_hist[-1] if _slider_hist else 0.0     # bad read: keep last
+    _slider_hist.append(raw)
+    if len(_slider_hist) > SLIDER_WINDOW:
+        _slider_hist.pop(0)
+    med = sorted(_slider_hist)[len(_slider_hist) // 2]
+    if _slider_pos is None:
+        _slider_pos = med
+    elif med > _slider_pos + SLIDER_BAND:
+        _slider_pos = med - SLIDER_BAND
+    elif med < _slider_pos - SLIDER_BAND:
+        _slider_pos = med + SLIDER_BAND
+    # stretch so both ends still reach 0 and 1 despite the band
+    return max(0.0, min(1.0, (_slider_pos - SLIDER_BAND) / (1 - 2 * SLIDER_BAND)))
+
+
 running = True
 while running:
     for event in pygame.event.get():
@@ -656,7 +685,7 @@ while running:
         if held[pygame.K_DOWN]:
             slider_value = max(0.0, slider_value - 0.01)
     else:
-        slider_value = pot.value
+        slider_value = read_slider()
 
     # the fader is absolute: whatever sound is selected follows it every frame
     if current_slot is not None:
