@@ -58,7 +58,7 @@
     "name": "Artificial Sounds",
     "keys": [
       {
-        "file": "bart_announcement.mp3",
+        "file": "cafe.mp3",
         "title": "Cafe"
       },
       {
@@ -140,20 +140,20 @@
         "title": "Cablesong"
       },
       {
-        "file": null,
-        "title": ""
+        "file": "birds.mp3",
+        "title": "Birds"
       },
       {
-        "file": null,
-        "title": ""
+        "file": "bowl.mp3",
+        "title": "Bowl"
       },
       {
-        "file": null,
-        "title": ""
+        "file": "temple.mp3",
+        "title": "Temple"
       },
       {
-        "file": null,
-        "title": ""
+        "file": "pencil.mp3",
+        "title": "Pencil"
       },
       {
         "file": "SAN FRANCISCO WALTZ.mp3",
