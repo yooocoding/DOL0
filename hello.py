@@ -208,6 +208,9 @@ current_bank = BANK_ORDER[0]
 current_slot = None        # (bank, key) that the slider is controlling
 slider_value = 0.0         # 0..1, absolute position of the fader
 encoder_angle = 0.0        # cosmetic, degrees
+FADE_SECONDS = 1.5        # a newly pressed key glides to the slider level over this long
+fade_from = 0.0           # volume the selected sound had when its key was pressed
+fade_start = 0.0          # time of that key press
 toast = ("", 0.0)          # (message, expiry time) shown in the help area
 
 
@@ -285,13 +288,16 @@ def slider_from_mouse_y(y):
 # ---------------------------------------------------------------- actions ---
 def press_key(key):
     """MacroPad key: select this sound and make sure it is looping."""
-    global current_slot
+    global current_slot, fade_from, fade_start
     slot = (current_bank, key)
     if not slot_file(slot):
         return                                  # empty key
     snd = get_sound(slot)
     if snd is None:
         return                                  # could not load, message already shown
+    if slot != current_slot:                # newly selected: fade toward the slider
+        fade_from = volumes[slot]
+        fade_start = time.time()
     current_slot = slot
     ch = channels[slot]
     if not ch.get_busy():
@@ -689,8 +695,10 @@ while running:
 
     # the fader is absolute: whatever sound is selected follows it every frame
     if current_slot is not None:
-        volumes[current_slot] = slider_value
-        channels[current_slot].set_volume(slider_value)
+        k = min(1.0, (time.time() - fade_start) / FADE_SECONDS)
+        v = fade_from + (slider_value - fade_from) * k
+        volumes[current_slot] = v
+        channels[current_slot].set_volume(v)
 
     if SIM:
         poll_dialogs()
